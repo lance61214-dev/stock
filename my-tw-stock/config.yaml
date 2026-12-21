@@ -1,0 +1,49 @@
+# ===== 所有可以調整的設定都在這裡 =====
+# 修改規則：只改冒號右邊的值，冒號後面要留一個空格，不要動前面的縮排
+
+# 投資風格與停損停利門檻在網頁的「買賣」頁設定，不在這裡
+
+# 推薦選股：20 日均量至少幾張（避開冷門股）
+pick_min_volume: 1000
+
+# 法人買賣超看最近幾天
+inst_days: 5
+
+# 技術指標需要的歷史天數（交易日）。至少 80
+history_days: 100
+
+# AI 來源：gemini=Google 免費額度；claude=付費，品質較穩定；none=完全不用 AI
+ai_provider: gemini
+gemini_model: auto            # auto=自動選目前可用的最新 Flash 模型
+ai_model: claude-sonnet-5-5   # 只有 ai_provider 是 claude 時才會用到
+max_news_to_ai: 90            # 一天最多送幾則新聞給 AI
+
+# 新聞來源。某個來源常常抓不到時，可以在該行最前面加 # 停用
+news_sources:
+  - {name: 中央社財經, type: rss, url: "https://feeds.feedburner.com/rsscna/finance"}
+  - {name: 中央社國際, type: rss, url: "https://feeds.feedburner.com/rsscna/intworld"}
+  - {name: 中央社兩岸, type: rss, url: "https://feeds.feedburner.com/rsscna/mainland"}
+  - {name: Yahoo國際股市, type: rss, url: "https://tw.stock.yahoo.com/rss?category=intl-markets"}
+  - {name: Yahoo台股, type: rss, url: "https://tw.stock.yahoo.com/rss?category=tw-market"}
+  - {name: MoneyDJ, type: rss, url: "https://www.moneydj.com/KMDJ/RssCenter.aspx?svc=NR&fno=1&arg=MB010000"}
+  - {name: 鉅亨網國際股, type: cnyes, url: "https://api.cnyes.com/media/api/v1/newslist/category/wd_stock?limit=30"}
+  - {name: 鉅亨網台股, type: cnyes, url: "https://api.cnyes.com/media/api/v1/newslist/category/tw_stock?limit=30"}
+  - {name: 聯準會貨幣政策, type: rss, quiet: true, url: "https://www.federalreserve.gov/feeds/press_monetary.xml"}
+  - {name: 聯準會官員談話, type: rss, quiet: true, url: "https://www.federalreserve.gov/feeds/speeches.xml"}
+
+# 國際行情（Yahoo Finance，非官方、可能延遲）
+global_tickers:
+  道瓊: "^DJI"
+  標普500: "^GSPC"
+  那斯達克: "^IXIC"
+  費城半導體: "^SOX"
+  VIX恐慌指數: "^VIX"
+  台積電ADR: "TSM"
+  輝達: "NVDA"
+  超微: "AMD"
+  博通: "AVGO"
+  美元指數: "DX-Y.NYB"
+  美債10年殖利率: "^TNX"
+  美元兌台幣: "TWD=X"
+  WTI原油: "CL=F"
+  黃金: "GC=F"

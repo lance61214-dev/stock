@@ -1,0 +1,92 @@
+name: 台股資料更新
+
+on:
+  schedule:
+    - cron: "50 23 * * 0-4"   # 台北 07:50（週一到週五）盤前
+    - cron: "38 5 * * 1-5"    # 台北 13:38 收盤（13:30 收盤後幾分鐘價格才確定）
+    - cron: "10 12 * * 1-5"   # 台北 20:10 盤後完整（部分官方資料 20:00 才公布）
+  workflow_dispatch:
+    inputs:
+      kind:
+        description: 更新類型（第一次請選「盤後」）
+        type: choice
+        options: [手動, 盤前, 收盤, 盤後]
+        default: 手動
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: update
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"   # 請不要改成 3.13，證交所的憑證會連不上
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: 還原歷史資料
+        uses: actions/cache/restore@v4
+        with:
+          path: cache
+          key: data-${{ github.run_id }}
+          restore-keys: data-
+
+      - name: 判斷更新類型
+        id: kind
+        run: |
+          case "${{ github.event.schedule }}" in
+            "50 23 * * 0-4") echo "kind=盤前" >> "$GITHUB_OUTPUT" ;;
+            "38 5 * * 1-5")  echo "kind=收盤" >> "$GITHUB_OUTPUT" ;;
+            "10 12 * * 1-5") echo "kind=盤後" >> "$GITHUB_OUTPUT" ;;
+            *)               echo "kind=${{ inputs.kind || '手動' }}" >> "$GITHUB_OUTPUT" ;;
+          esac
+
+      - name: 抓資料與分析
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: python build.py "${{ steps.kind.outputs.kind }}"
+
+      - name: 儲存歷史資料
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: cache
+          key: data-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      # 公開儲存庫 60 天沒有變動，GitHub 會停掉排程；每 45 天自動留一筆紀錄避免被停
+      - name: 保持排程啟用
+        run: |
+          last=$(git log -1 --format=%ct)
+          if [ $(( $(date +%s) - last )) -gt $((45*86400)) ]; then
+            git config user.name "stock-bot"
+            git config user.email "actions@users.noreply.github.com"
+            git commit --allow-empty -m "保持排程啟用"
+            git push
+          fi
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

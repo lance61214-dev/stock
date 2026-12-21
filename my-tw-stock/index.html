@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>我的台股</title>
+<meta name="theme-color" content="#ffd84a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon.svg">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="我的台股">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101418);--ink:light-dark(#101418,#eef1f4);--sub:light-dark(#5b6670,#9aa6b1);--line:light-dark(#e4e8ec,#262d35);--card:light-dark(#f5f7f9,#171d23);--y:#ffd84a;--up:light-dark(#d4202c,#ff5a63);--dn:light-dark(#0b8a46,#2fd17b);--acc:light-dark(#1d2bd8,#8f99ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",Manrope,system-ui,sans-serif;overflow-x:clip}
+.n{font-family:Manrope,"Noto Sans TC",sans-serif;font-variant-numeric:tabular-nums}
+.up{color:var(--up)}.dn{color:var(--dn)}.sub{color:var(--sub);font-size:14px}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{max-width:560px;margin:0 auto;padding:0 16px 96px}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:14px 0 10px;border-bottom:1px solid var(--line)}
+header h1{margin:0;font:800 24px/1.1 Manrope,"Noto Sans TC",sans-serif}
+.meta{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:13px;color:var(--sub);margin-top:4px}
+.tag{display:inline-block;padding:1px 8px;border-radius:99px;font-size:13px;font-weight:700;background:var(--card);border:1px solid var(--line)}
+.warn{background:var(--y);color:#101418;border:0}
+.note{font-size:13px;color:var(--sub);margin:10px 0 0}
+.upd{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px}
+.ubtn{height:44px;padding:0 18px;border-radius:99px;border:2px solid var(--ink);background:var(--bg);font-weight:800;flex:none}
+.ubtn[disabled]{opacity:.5}
+.umsg{margin:6px 0 0;font-size:13px;color:var(--sub);min-height:0}
+.umsg:empty{display:none}
+.sched div{display:grid;grid-template-columns:4em minmax(0,1fr);gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.sched b{font:800 17px Manrope,sans-serif}
+</style>
+<div class="app">
+<header>
+  <h1>我的台股</h1>
+  <div class="meta"><span id="upAt">讀取中…</span><span class="tag warn" id="fresh" hidden></span><span>分析參考，不是投資建議</span></div>
+  <div class="upd"><span class="sub" id="upNext"></span><button class="ubtn" id="upBtn">立即更新</button></div>
+  <p class="umsg" id="upMsg" role="status"></p>
+</header>
+
+<style>
+section{display:none;padding-top:16px}section.on{display:block}
+h2{font:700 18px/1.3 "Noto Sans TC",sans-serif;margin:22px 0 10px}
+.hero{background:var(--y);color:#101418;border-radius:18px;padding:18px;margin-top:4px}
+.hero .big{font:800 40px/1.05 Manrope,sans-serif;margin:4px 0}
+.hero .row{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px}
+.view{font:800 22px/1.2 "Noto Sans TC",sans-serif;margin:2px 0 6px}
+.kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.kv div{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px}
+.kv b{display:block;font:700 17px Manrope,sans-serif}
+.kv span{font-size:12px;color:var(--sub)}
+</style>
+<div id="banner"></div>
+<section id="home" class="on">
+  <div class="hero">
+    <div class="row"><span>持股總市值 <b class="n" id="hVal"></b></span><span>今日損益 <b class="n" id="hDay"></b></span></div>
+    <div class="big n" id="hPnl"></div>
+    <div class="row"><span>未實現損益（報酬率 <b class="n" id="hRet"></b>）</span><span>扣費稅後 <b class="n" id="hNet"></b></span></div>
+  </div>
+  <h2>對台股的整體判斷</h2>
+  <div class="card"><div class="view" id="mView"></div><div id="mWhy"></div><p class="note">根據今日新聞分析與大盤數據由 AI 推論。</p></div>
+  <h2>大盤</h2>
+  <div class="kv" id="mkt"></div>
+  <h2>國際行情</h2>
+  <div id="glob"></div>
+  <h2>今日相關新聞</h2>
+  <div id="homeNews"></div>
+  <h2>今日待辦</h2>
+  <div id="watch"></div>
+</section>
+
+<style>
+.list{border-top:1px solid var(--line)}
+.item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;width:100%;text-align:start;background:none;border:0;border-bottom:1px solid var(--line);padding:12px 2px;min-height:64px}
+.item .nm{font-weight:700}.item .r{text-align:end}
+.item .px{font:700 17px Manrope,sans-serif}
+.act{display:inline-block;padding:1px 10px;border-radius:99px;font-size:13px;font-weight:700;color:#fff}
+.a續抱{background:#5b6670}.a加碼{background:var(--up)}.a減碼{background:#c77700}.a停損{background:#101418;outline:1px solid #888}.a無法判斷{background:#8a8f94}
+.s可考慮分批買進{background:var(--up)}.s列入觀察{background:var(--acc)}.s暫時避開{background:#5b6670}
+</style>
+<section id="hold">
+  <h2>我的持股</h2>
+  <div class="list" id="holdList"></div>
+  <div class="card" id="realized" style="margin-top:12px"></div>
+  <p class="note">點一下看個股詳情。處理建議依你的投資風格門檻計算，是分析參考，不是投資建議。</p>
+</section>
+
+
+
+<style>
+.news{border-bottom:1px solid var(--line);padding:12px 0}
+.news h3{margin:4px 0;font-size:16px;line-height:1.4}
+.dir{font-weight:800;font-size:13px;padding:1px 8px;border-radius:6px;color:#fff}
+.d利多{background:var(--up)}.d利空{background:var(--dn)}.d中性{background:#5b6670}
+.src{font-size:13px;color:var(--sub)}
+</style>
+<style>
+.mx{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0}
+.mx td,.mx th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:start;vertical-align:top}
+.ok{color:var(--up);font-weight:800}.no{color:var(--sub);font-weight:800}
+.rank{font:800 28px/1 Manrope,sans-serif;width:1.4em;display:inline-block}
+.funnel{display:grid;gap:6px;margin:8px 0}
+.funnel div{background:var(--bg);border-radius:8px;padding:4px 10px;font-size:14px;display:flex;justify-content:space-between}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px}.chk input{width:22px;height:22px}
+</style>
+<section id="pick">
+  <h2>推薦選股：前 3 名</h2>
+  <p class="sub" id="pickWhen"></p>
+  <div class="card"><b>怎麼選的</b>
+    <div class="funnel" id="funnel"></div>
+    <div class="sub">五個面向：趨勢、動能、量能、法人籌碼、新聞。至少 4 項偏多，而且沒有過熱警訊，才算交叉確認；再依綜合分數排出前 3 名。選股和你的持股分開計算，每天收盤後更新一次，當天內固定不變；已持有的股票也可能入選，會標示「已持有」。</div>
+  </div>
+  <div class="list" id="pickList"></div>
+  <h2>落選但接近的股票</h2>
+  <div id="nearList"></div>
+  <p class="note">短期指約 1 到 4 週。排名代表目前條件最強，不保證上漲。分析參考，不是投資建議。</p>
+</section>
+
+<section id="news">
+  <h2>相關新聞</h2>
+  <p class="sub">只列出和你持股或選股前 3 名有關的新聞。點來源可以開原文查證。抓不到的新聞來源列在「買賣」頁最下方的資料狀態。</p>
+  <div id="newsList"></div>
+</section>
+
+<style>
+.form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:8px;align-items:end}
+.form label{font-size:13px;color:var(--sub)}
+.form input,select{width:100%;height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;font-size:16px;background:var(--bg)}
+.btn{height:44px;border-radius:10px;border:0;background:var(--ink);color:var(--bg);padding:0 16px;font-weight:700}
+.del{background:none;border:1px solid var(--line);border-radius:8px;height:36px;padding:0 10px;font-size:14px}
+.hrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.tform{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tform label{font-size:13px;color:var(--sub)}.tform input,.tform select{width:100%;height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;font-size:16px;background:var(--bg)}
+.seg{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.seg label{position:relative;font-size:16px;color:var(--ink)}.seg input{position:absolute;opacity:0;inset:0;height:auto!important}
+.seg span{display:flex;height:46px;align-items:center;justify-content:center;font-weight:700}
+#sBuy:checked+span{background:var(--up);color:#fff}#sSell:checked+span{background:var(--dn);color:#fff}
+.seg input:focus-visible+span{outline:3px solid var(--acc);outline-offset:-3px}
+.qty{display:grid;grid-template-columns:minmax(0,1fr) 4.5em;gap:6px}
+.wide{grid-column:1/-1}
+.tl{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.side{font-weight:800;font-size:13px;color:#fff;border-radius:6px;padding:2px 8px}.side.買入{background:var(--up)}.side.賣出{background:var(--dn)}
+.tokf{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:end}.tokf label{grid-column:1/-1;font-size:13px;color:var(--sub)}.tokf input{height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;font-size:16px;background:var(--bg);width:100%}
+.gl{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 12px;padding:7px 0;border-bottom:1px solid var(--line);font-size:15px}.gl span:nth-child(n+2){text-align:end}
+.banner{background:var(--y);color:#101418;border-radius:12px;padding:10px 12px;margin-top:12px;font-size:14px}
+.st{font-size:14px;padding:6px 0;border-bottom:1px solid var(--line)}
+#err{color:var(--up);font-size:14px;min-height:1.4em;margin:6px 0 0}
+</style>
+<section id="set">
+  <h2>通知買賣</h2>
+  <p class="sub">買進或賣出後在這裡登記，持股、成本和損益會自動更新。</p>
+  <form class="tform" id="tForm">
+    <div class="seg" role="radiogroup" aria-label="買賣"><label><input type="radio" name="side" id="sBuy" value="買入" checked><span>買入</span></label><label><input type="radio" name="side" id="sSell" value="賣出"><span>賣出</span></label></div>
+    <div><label for="tDate">日期</label><input type="date" id="tDate"></div>
+    <div><label for="tCode">股號</label><input id="tCode" inputmode="numeric" placeholder="2330"></div>
+    <div><label for="tQty">數量</label><div class="qty"><input id="tQty" inputmode="decimal" placeholder="1"><select id="tUnit" aria-label="單位"><option>張</option><option>股</option></select></div></div>
+    <div><label for="tPrice">成交價（每股）</label><input id="tPrice" inputmode="decimal" placeholder="950"></div>
+    <button class="btn wide" type="submit" id="tBtn">登記買入</button>
+  </form>
+  <p id="err" role="status"></p>
+  <h2>交易紀錄</h2>
+  <div id="hEdit"></div>
+  <p class="note">交易紀錄只存在這支手機的瀏覽器，不會上傳。成本用平均成本法計算，賣出的損益記為已實現損益。登記錯了可以刪除重登。</p>
+  <h2>設定：立即更新按鈕</h2>
+  <p class="sub" id="tokState"></p>
+  <form id="tokForm" class="tokf"><label for="tok">GitHub 授權碼</label><input id="tok" type="password" autocomplete="off" placeholder="github_pat_ 開頭"><button class="btn" type="submit">儲存</button><button class="del" type="button" id="tokDel">清除</button></form>
+  <p class="note">授權碼只存在這支手機，用來叫雲端重新抓資料。申請方法見安裝說明第 7 步。</p>
+  <h2>設定：投資風格</h2>
+  <select id="fStyle"><option>保守</option><option>穩健</option><option>積極</option></select>
+  <p class="note" id="styleNote"></p>
+  <h2>更新時間</h2>
+  <div class="sched">
+    <div><b>08:00</b><span>盤前：美股收盤、費半、台積電 ADR、美元與油價、隔夜新聞分析、開盤前判斷</span></div>
+    <div><b>13:30</b><span>收盤：今日收盤價、漲跌、成交量、委買委賣，重算持股損益、技術指標和操作計畫</span></div>
+    <div><b>20:00</b><span>盤後完整：三大法人、本益比與殖利率、全天新聞分析，並選出隔天的推薦選股</span></div>
+    <div><b>按鈕</b><span>其他時間按「立即更新」才更新。盤中按會抓即時揭示價，並標示資料時間</span></div>
+  </div>
+  <p class="note">推薦選股每晚 20:00 選出後，隔天整天固定不變，手動更新也不會改。雲端排程偶爾會晚幾分鐘到半小時，畫面上方會顯示實際更新時間。</p>
+  <h2>資料狀態</h2>
+  <div id="status"></div>
+</section>
+
+<style>
+nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav div{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr))}
+nav button{background:none;border:0;height:56px;font-size:14px;color:var(--sub);font-weight:500}
+nav button.on{color:var(--ink);font-weight:800;box-shadow:inset 0 3px 0 var(--ink)}
+</style>
+<nav><div id="tabs"></div></nav>
+
+<style>
+.sheet{position:fixed;inset:0;z-index:9;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center}
+.sheet.on{display:flex}
+.pane{background:var(--bg);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px 40px}
+.ph{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.ph h2{margin:0}
+.x{border:1px solid var(--line);background:none;border-radius:99px;width:44px;height:44px;font-size:20px}
+.price{font:800 36px/1.1 Manrope,sans-serif;margin:6px 0 2px}
+svg{display:block;width:100%;height:170px;margin:10px 0}
+.ob{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.ob div{border-radius:10px;padding:8px 10px;font-size:14px}
+.ob .b{background:color-mix(in srgb,var(--up) 12%,transparent)}.ob .a{background:color-mix(in srgb,var(--dn) 12%,transparent)}
+.why{margin:6px 0;padding-inline-start:20px;font-size:15px}
+.legend{font-size:12px;color:var(--sub)}
+.plan{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:10px 0}
+.plan h3{margin:0 0 6px;font-size:16px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.plan .lv{font:800 20px Manrope,sans-serif}
+.plan dl{display:grid;grid-template-columns:3em minmax(0,1fr);gap:4px 8px;margin:0;font-size:15px}
+.plan dt{color:var(--sub)}.plan dd{margin:0}
+.pb{border-left:5px solid var(--up)}.ps{border-left:5px solid #c77700}.pl{border-left:5px solid var(--ink)}
+.mini{font-size:13px;color:var(--sub)}
+</style>
+<div class="sheet" id="sheet"><div class="pane" role="dialog" aria-modal="true" aria-labelledby="dTitle"><div id="detail"></div></div></div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
