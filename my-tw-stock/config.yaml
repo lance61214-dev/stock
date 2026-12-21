@@ -12,6 +12,9 @@ inst_days: 5
 # 技術指標需要的歷史天數（交易日）。至少 80
 history_days: 100
 
+# 每次最多花幾分鐘抓歷史股價，沒抓完的下次接著抓（避免超過 GitHub 的時間上限）
+history_budget_min: 18
+
 # AI 來源：gemini=Google 免費額度；claude=付費，品質較穩定；none=完全不用 AI
 ai_provider: gemini
 gemini_model: auto            # auto=自動選目前可用的最新 Flash 模型

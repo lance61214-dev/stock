@@ -76,7 +76,7 @@ def gemini_models(cfg, headers):
     if not found:
         raise AIError("Gemini 沒有可用的 Flash 模型")
     found.sort(reverse=True)
-    return [n for *_, n in found][:6]
+    return [n for *_, n in found][:3]
 
 
 def ask_gemini(cfg, task, data, schema):
@@ -93,7 +93,7 @@ def ask_gemini(cfg, task, data, schema):
     for model in gemini_models(cfg, headers):
         for attempt in range(2):
             try:
-                r = requests.post(f"{GEMINI}models/{model}:generateContent", headers=headers, json=body, timeout=300)
+                r = requests.post(f"{GEMINI}models/{model}:generateContent", headers=headers, json=body, timeout=120)
             except requests.RequestException:
                 last = "連線逾時或中斷"
                 continue

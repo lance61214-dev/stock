@@ -200,6 +200,7 @@ def make_picks(rows, items, cfg, data_date):
 # ---------- 主程式 ----------
 
 def main():
+    sys.stdout.reconfigure(line_buffering=True)  # 進度訊息立刻顯示在 GitHub 紀錄裡
     kind = (sys.argv[1] if len(sys.argv) > 1 else "手動").strip()
     if kind not in MODES:
         sys.exit("用法：python build.py 盤前|收盤|盤後|手動")
@@ -210,8 +211,10 @@ def main():
     print(f"=== {kind}更新 {now:%Y-%m-%d %H:%M} ===")
 
     print("1/5 台股收盤行情")
-    newest, hist = src.load_history(status, cfg["history_days"], now, strict=(kind == "盤後"))
+    newest, hist = src.load_history(status, cfg["history_days"], now, strict=(kind == "盤後"),
+                                    budget_min=cfg.get("history_budget_min", 18))
     trade_days = sorted({d.date() for df in hist.values() for d in df["date"].unique()}, reverse=True)
+    hist_official = {m: df.copy() for m, df in hist.items()}
     live_idx, live_time = None, None
     if kind in ("收盤", "手動"):
         print("   即時／收盤揭示價")
@@ -258,12 +261,15 @@ def main():
 
     print("5/5 推薦選股")
     picks = read_state("picks.json")
-    official = {c: s for c, s in rows.items() if not s[-1]}
     if newest and (not picks or (kind == "盤後" and picks["data_date"] < str(newest))):
-        picks = make_picks(official, items, cfg, newest)
-        picks["picked_at"] = now.isoformat()
-        write_state("picks.json", picks)
-        status.good("推薦選股", f"依 {newest} 收盤資料選出，下次盤後更新前固定不變")
+        official = rows if not live_time else snapshots(hist_official, inst, valuation, industry, cfg["inst_days"])[0]
+        new = make_picks(official, items, cfg, newest)
+        if new["scanned"]:
+            picks = dict(new, picked_at=now.isoformat())
+            write_state("picks.json", picks)
+            status.good("推薦選股", f"依 {newest} 收盤資料選出，下次盤後更新前固定不變")
+        else:
+            status.bad("推薦選股", "歷史資料還不足 60 天，暫時無法選股；歷史資料補齊後會自動出現")
     elif picks:
         status.good("推薦選股", f"沿用 {picks['picked_at'][:16].replace('T', ' ')} 選出的名單（每天盤後才更新）")
 

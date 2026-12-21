@@ -47,7 +47,7 @@ _last, _session = {}, requests.Session()
 _session.headers.update(UA)
 
 
-def http(url, method="GET", data=None, tries=3, timeout=30):
+def http(url, method="GET", data=None, tries=3, timeout=20):
     host = urlparse(url).netloc
     error = None
     for i in range(tries):
@@ -248,7 +248,7 @@ def cached(kind, market, day, fetch, today):
     return None
 
 
-def load_history(status, n_days, now=None, strict=True):
+def load_history(status, n_days, now=None, strict=True, budget_min=None):
     """回傳 (最新交易日, {市場: 長表格})。"""
     now = now or datetime.now(TPE)
     today = now.date()
@@ -257,8 +257,13 @@ def load_history(status, n_days, now=None, strict=True):
     fetchers = {"twse": fetch_twse_prices, "tpex": fetch_tpex_prices}
     day = today if now.hour * 60 + now.minute >= 14 * 60 else today - timedelta(days=1)
     tried = 0
-    print(f"讀取歷史股價（第一次執行約需 10 分鐘，之後只抓新的一天）")
+    print("讀取歷史股價（第一次可能要分幾次才抓完，之後只抓新的一天）")
+    deadline = time.time() + budget_min * 60 if budget_min else None
+    out_of_time = False
     while tried < n_days * 2 and any(len(frames[m]) < n_days and m not in dead for m in frames):
+        if deadline and time.time() > deadline:
+            out_of_time = True
+            break
         if day.weekday() < 5:
             for m in frames:
                 if len(frames[m]) >= n_days:
@@ -281,6 +286,9 @@ def load_history(status, n_days, now=None, strict=True):
         day -= timedelta(days=1)
         tried += 1
 
+    if out_of_time:
+        status.bad("歷史股價", f"還沒抓完（上市 {len(frames['twse'])} 天、上櫃 {len(frames['tpex'])} 天，目標 {n_days} 天），"
+                             "已抓到的會保存，下次更新會接著補抓")
     for m in frames:
         failed_recent = [d for d, _ in missing[m] if m not in latest or d > latest[m]]
         if failed_recent:  # 最新一天抓失敗，改用官方 OpenAPI
